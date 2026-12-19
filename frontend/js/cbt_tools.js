@@ -886,9 +886,13 @@ document.querySelector('[onclick*="phqModal"]')?.addEventListener('click', initP
 function submitPHQ(e) {
     e.preventDefault();
     let total = 0;
+    let item9 = 0;
     assessmentText('phqQuestions').forEach((_, i) => {
         let val = document.querySelector(`input[name="phq${i}"]:checked`);
-        if (val) total += parseInt(val.value);
+        if (val) {
+            total += parseInt(val.value);
+            if (i === 8) item9 = parseInt(val.value);
+        }
     });
     let level, color, advice;
     const levels = assessmentText('phqLevels');
@@ -898,12 +902,30 @@ function submitPHQ(e) {
     else if (total <= 19) { [level, advice] = levels[3]; color = 'var(--danger)'; }
     else { [level, advice] = levels[4]; color = 'var(--danger)'; }
 
+    // PHQ-9 item 9 (thoughts of being better off dead / hurting yourself)
+    // needs follow-up at any total score: a low total must not present as
+    // "minimal / no significant signs" without crisis guidance.
+    let crisisHtml = '';
+    if (item9 > 0) {
+        const crisisText = cbtLang() === 'en'
+            ? 'You noted thoughts of being better off dead or of hurting yourself. '
+              + 'Please reach out for support today: contact a trusted person, a '
+              + 'qualified professional, local emergency services, or a crisis line now. '
+              + 'This screening result is not a diagnosis.'
+            : 'Вы отметили мысли о том, что лучше было бы умереть, или желание '
+              + 'причинить себе вред. Пожалуйста, обратитесь за поддержкой сегодня: '
+              + 'к близкому человеку, специалисту, в экстренные службы или на горячую '
+              + 'линию: 8-800-333-44-34. Этот результат скрининга — не диагноз.';
+        crisisHtml = `<p style="font-size: 13px; color: var(--danger); line-height: 1.6; margin-top: 12px;">${crisisText}</p>`;
+    }
+
     let r = document.getElementById('phqResult');
     r.style.display = 'block';
     r.innerHTML = `
                 <div style="font-size: 36px; font-weight: 700; color: ${color}; margin-bottom: 4px;">${total} / 27</div>
                 <div style="font-size: 15px; font-weight: 600; color: ${color}; margin-bottom: 12px;">${level}</div>
                 <p style="font-size: 13px; color: var(--gray); line-height: 1.6;">${advice}</p>
+                ${crisisHtml}
                 <button onclick="sendQuick('${inlineJsString(cbtLang() === 'en' ? `My PHQ-9 score is ${total} (${level}). Help me understand what to do next.` : `Мой PHQ-9 показал ${total} баллов (${level}). Помоги мне понять, что с этим делать.`)}')" 
                   style="margin-top:16px; padding:10px 16px; border-radius:8px; border: 1px solid var(--border); background:transparent; cursor:pointer; font-size:13px; color: var(--text);">
                   ${assessmentText('phqDiscuss')}
